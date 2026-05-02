@@ -1,0 +1,91 @@
+====================================================================
+  EXERCICE 5 - Architecture & Questions Theoriques
+====================================================================
+
+5.1  Schema d'architecture en couches
+--------------------------------------
+
+  +-------------------------------------------------------------+
+  |  Couche Presentation  (package presentation)                |
+  |  Classe : Main.java                                         |
+  |  Role   : Interface utilisateur, saisies clavier, affichage |
+  |           du menu. Delegue tout a EmployeService.           |
+  +----------------------------+--------------------------------+
+                               | appelle
+  +----------------------------v--------------------------------+
+  |  Couche Service       (package service)                     |
+  |  Classe : EmployeService.java                               |
+  |  Role   : Contient la logique metier (validations,          |
+  |           statistiques). Fait le lien entre presentation    |
+  |           et depot.                                         |
+  +----------------------------+--------------------------------+
+                               | appelle
+  +----------------------------v--------------------------------+
+  |  Couche Depot         (package repository)                  |
+  |  Classe : EmployeRepository.java                            |
+  |  Role   : Stockage et recuperation des donnees              |
+  |           (tableau / base PostgreSQL). Aucune logique.      |
+  +----------------------------+--------------------------------+
+                               | utilise
+  +----------------------------v--------------------------------+
+  |  Couche Modele        (package model)                       |
+  |  Classe : Employe.java                                      |
+  |  Role   : Representation des donnees et calculs propres     |
+  |           a l'entite (salaire net, affichage formate).      |
+  +-------------------------------------------------------------+
+
+
+====================================================================
+5.2  Reponses aux questions theoriques
+====================================================================
+
+Question 14 - Pourquoi la couche Main (presentation) ne doit-elle
+             pas contenir de logique metier ?
+--------------------------------------------------------------------
+La couche presentation a une seule responsabilite : interagir avec
+l'utilisateur (afficher des menus, lire des saisies). Si elle
+contenait de la logique metier, toute modification d'une regle
+obligerait a toucher l'interface utilisateur, rendant le code plus
+difficile a maintenir et a tester.
+
+Exemple tire du sujet : la verification qu'un matricule n'est pas
+deja utilise (doublon) est realisee dans EmployeService.
+inscrireEmploye(), pas dans Main. Si demain la regle change (par
+exemple, tolerer des doublons dans des departements differents),
+on modifie uniquement le service, sans toucher a Main.
+
+
+Question 15 - Difference entre couche service et couche repository ;
+             ou placer les verifications ?
+--------------------------------------------------------------------
+La couche repository (depot) gere uniquement la PERSISTANCE des
+donnees : stocker, recuperer, compter, rechercher. Elle ne sait
+pas ce qu'est une "regle metier".
+
+La couche service contient la LOGIQUE METIER : validations,
+calculs, decisions. Elle orchestre les appels au repository.
+
+On ajoute une verification dans le SERVICE quand elle depend de
+regles fonctionnelles : ex. "le matricule ne doit pas deja exister"
+est une regle metier -> elle est dans EmployeService.
+
+On ajouterait une verification dans le repository uniquement pour
+des contraintes de donnees pures : ex. "le tableau ne peut pas
+depasser 10 elements" est une contrainte de stockage.
+
+
+Question 16 - Que se passerait-il si deux employes avaient le meme
+             matricule ? Comment le service evite-t-il ce probleme ?
+--------------------------------------------------------------------
+Sans verification, un deuxieme employe avec le meme matricule serait
+ajoute dans le tableau. Lors d'une recherche par matricule, seul le
+premier serait retourne, rendant le second inaccessible et creant
+une incoherence dans les donnees.
+
+La couche service evite ce probleme dans inscrireEmploye() en
+appelant repository.rechercherParMatricule(matricule) avant
+l'insertion. Si la methode retourne un objet non-null (employe deja
+existant), le service affiche un message d'erreur et interrompt
+l'operation, garantissant ainsi l'unicite du matricule.
+
+====================================================================
